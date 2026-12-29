@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agenda de Metas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#000000">
+<meta name="claude:search" content="Agenda de metas e rastreador de hábitos para celular. A pessoa cadastra metas, marca cada dia cumprido numa planilha semanal e acompanha um relatório simples de desempenho.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000000;--card:#0f0f12;--ink:#f1eeff;--mute:#b9b1e3;--line:#2a2a31;--blue:#5eead4;--on:#000000;--ok:#4ade80;--no:#f87171;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px 16px 90px}
+h1{color:var(--blue);font-size:1.9rem;font-weight:800;margin:4px 0}
+p{margin:4px 0 14px;color:var(--mute)}
+section{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:6px 12px}
+.pri,.sel{background:var(--blue);color:var(--on);border-color:var(--blue);font-weight:600}
+input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px}
+.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0}
+.dias button{padding:0;font-size:.8rem}
+label{display:flex;gap:8px;align-items:center;margin:10px 0}
+input[type=checkbox]{width:20px;height:20px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.item small{display:block;color:var(--mute)}
+.item span{min-width:0;overflow-wrap:anywhere}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tab{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);text-align:center;padding:4px;min-width:76px;height:52px}
+th{color:#5eead4;font-size:.82rem;font-weight:600;overflow-wrap:anywhere;max-width:110px}
+tr>:first-child{position:sticky;left:0;background:var(--card);min-width:58px;z-index:1}
+tr.hoje>*{border-block:2px solid var(--blue)}
+.cx{width:40px;height:40px;min-height:40px;padding:0;font-size:1.3rem;font-weight:800;border:2px solid var(--blue)}
+.feito{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.falhou{color:var(--no);font-size:1.3rem;font-weight:800}
+.fut{color:var(--mute)}
+.big{font-size:3rem;font-weight:800;line-height:1}
+.barra{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0 12px}
+.barra i{display:block;height:100%;background:var(--ok)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);z-index:5}
+nav button{flex:1}
+</style>
+</head>
+<body>
+<main id="app"><p>Carregando suas metas…</p></main>
+<nav id="nav"></nav>
+<script>
+const NOMES=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+let S={metas:[],feitos:{}},tela='semana',off=0,dias=[0,1,2,3,4,5,6],rep=true,nome='',edit=null,ref=null,aviso='',fila=Promise.resolve();
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hoje=()=>iso(new Date());
+function semana(o){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7+o*7);return NOMES.map((_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return x})}
+const segunda=s=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
+function vale(m,d){const k=iso(d),r=(m.ant||[]).find(a=>k<a.ate)||m;return k>=m.ini&&(!m.fim||k<m.fim)&&r.dias.includes((d.getDay()+6)%7)&&(r.rep||segunda(k)===segunda(r.sem||m.ini))}
+const limpa=()=>{edit=null;nome='';dias=[0,1,2,3,4,5,6];rep=true;aviso=''};
+const feito=(m,k)=>(S.feitos[k]||[]).includes(m.id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function conta(ms,o){let f=0,t=0,x=0;for(const d of semana(o)){const k=iso(d);if(k>hoje())continue;for(const m of ms){if(!vale(m,d))continue;if(feito(m,k)){f++;t++}else if(k<hoje()){t++;x++}}}return{f,t,x,p:t?Math.round(f/t*100):0}}
+const barra=(n,r)=>`<div>${n}: ${r.t?r.p+'% ('+r.f+' de '+r.t+')':'sem dados'}</div><div class="barra"><i style="width:${r.p}%"></i></div>`;
+const daSemana=o=>{const w=semana(o);return S.metas.filter(m=>w.some(d=>vale(m,d)))};
+const navSem=()=>{const w=semana(off),f=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});return `<div class="nav"><button data-o="-1" aria-label="Semana anterior">‹</button><b>${f(w[0])} a ${f(w[6])}</b><button data-o="1" aria-label="Próxima semana" ${off>=0?'disabled':''}>›</button></div>`};
+const telas={
+metas(){const ativas=S.metas.filter(m=>!m.fim&&(m.rep||segunda(m.sem||m.ini)===segunda(hoje())));return `<h1>Minhas metas</h1><p>O que você quer cumprir?</p><section><input type="text" id="nome" maxlength="40" placeholder="Ex.: Beber 2 litros de água" value="${esc(nome)}"><div class="dias">${NOMES.map((n,i)=>`<button data-d="${i}" class="${dias.includes(i)?'sel':''}" aria-pressed="${dias.includes(i)}">${n}</button>`).join('')}</div><label><input type="checkbox" id="rep" ${rep?'checked':''}>Repetir toda semana</label><button class="pri" data-add>${edit?'Salvar alterações':'Adicionar meta'}</button>${edit?` <button data-cancel>Cancelar</button> <button data-del="${edit}">Remover meta</button>`:''}</section><section>${ativas.length?ativas.map(m=>`<div class="item"><span>${esc(m.n)}<small>${m.dias.map(i=>NOMES[i]).join(', ')}. ${m.rep?'Toda semana':'Só nesta semana'}</small></span><button data-edit="${m.id}">Editar</button></div>`).join(''):'Nenhuma meta ainda. Adicione a primeira acima.'}</section>`},
+semana(){const ms=daSemana(off);return `<h1>Semana</h1><p>Marque hoje o que cumpriu. À meia-noite, o que ficar vazio vira falha.</p>${navSem()}<section>${ms.length?`<div class="tab"><table><tr><th>Dia</th>${ms.map(m=>`<th>${esc(m.n)}</th>`).join('')}</tr>${semana(off).map((d,i)=>{const k=iso(d),h=k===hoje();return `<tr class="${h?'hoje':''}"><th>${NOMES[i]}<br>${d.getDate()}</th>${ms.map(m=>{if(!vale(m,d))return '<td class="fut">–</td>';const f=feito(m,k);if(h)return `<td><button class="cx ${f?'feito':''}" data-m="${m.id}" aria-pressed="${f}" aria-label="${esc(m.n)}">${f?'✓':''}</button></td>`;if(k>hoje())return '<td class="fut">·</td>';return f?'<td><button class="cx feito" disabled aria-label="Cumprida">✓</button></td>':'<td class="falhou" aria-label="Falhou">✕</td>'}).join('')}</tr>`}).join('')}</table></div>`:'Nenhuma meta nesta semana. Crie uma na aba Metas.'}</section>`},
+relatorio(){const r=conta(S.metas,off),ms=daSemana(off);return `<h1>Relatório</h1><p>Hoje só conta como falha depois que o dia acaba.</p>${navSem()}<section><div class="big">${r.t?r.p+'%':'–'}</div><p>${r.f} cumpridas e ${r.x} falhas</p>${ms.map(m=>barra(esc(m.n),conta([m],off))).join('')}</section><section><b>Últimas 4 semanas</b>${[-3,-2,-1,0].map(o=>barra(o?semana(o)[0].toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'Esta semana',conta(S.metas,o))).join('')}</section>`}
+};
+let pronto=false;
+function render(){if(!pronto)return;app.innerHTML=(aviso?`<section role="alert">${aviso}</section>`:'')+telas[tela]();nav.innerHTML=[['metas','Metas'],['semana','Semana'],['relatorio','Relatório']].map(([k,n])=>`<button data-t="${k}" class="${tela===k?'sel':''}">${n}</button>`).join('')}
+function salvar(){const copia=JSON.parse(JSON.stringify(S));fila=fila.then(async()=>{try{if(ref)await ref.set(copia);else localStorage.setItem('metas',JSON.stringify(copia));aviso=''}catch(e){aviso='Não foi possível salvar. Verifique a conexão e marque de novo.'}render()})}
+document.addEventListener('input',e=>{if(e.target.id==='nome')nome=e.target.value;if(e.target.id==='rep')rep=e.target.checked});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
+if(a.t){if(edit)limpa();tela=a.t;off=0}
+else if(a.edit){const m=S.metas.find(m=>m.id===a.edit);edit=m.id;nome=m.n;dias=[...m.dias];rep=m.rep;aviso='';scrollTo(0,0)}
+else if('cancel' in a)limpa();
+else if(a.o)off=Math.min(0,off+Number(a.o));
+else if(a.d){const i=Number(a.d);dias=dias.includes(i)?dias.filter(x=>x!==i):[...dias,i].sort()}
+else if('add' in a){if(!nome.trim()||!dias.length){aviso='Escreva o nome da meta e escolha pelo menos um dia.'}else{const m=S.metas.find(m=>m.id===edit);if(!m)S.metas.push({id:Date.now().toString(36),n:nome.trim(),dias:[...dias],rep,ini:hoje()});else{if(rep!==m.rep||String(dias)!==String(m.dias)){m.ant=m.ant||[];if(!m.ant.some(x=>x.ate===hoje()))m.ant.push({ate:hoje(),dias:m.dias,rep:m.rep,sem:m.sem||m.ini});m.dias=[...dias];m.rep=rep;m.sem=hoje()}m.n=nome.trim()}limpa();salvar()}}
+else if(a.del){if(b.textContent!=='Confirmar'){b.textContent='Confirmar';return}const m=S.metas.find(m=>m.id===a.del);m.fim=hoje();limpa();salvar()}
+else if(a.m){const k=hoje(),l=S.feitos[k]||[];S.feitos[k]=l.includes(a.m)?l.filter(x=>x!==a.m):[...l,a.m];salvar()}
+render()});
+(async()=>{try{
+const c=window.claude,db=c&&await c.use('db'),user=c&&await c.use('user');
+let dados=null;
+if(db&&user){ref=db.doc('data/users/'+await user.id()+'/agenda');const s=await ref.get();if(s.exists)dados=s.data()}
+else{try{dados=JSON.parse(localStorage.getItem('metas'))}catch(e){}aviso=''}
+if(dados)S=JSON.parse(JSON.stringify(dados));
+S.metas=S.metas||[];S.feitos=S.feitos||{};
+if(!S.metas.length)tela='metas';
+pronto=true;render()}catch(e){app.textContent='Não foi possível carregar suas metas. Feche e abra o app novamente.'}})();
+let dia=hoje();setInterval(()=>{if(hoje()!==dia){dia=hoje();render()}},30000);
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();</script>
+</body>
+</html>
