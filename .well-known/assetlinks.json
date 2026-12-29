@@ -1,27 +1,8 @@
-<html>
-    <body>
-        <script>
-            window.location = "https://docs.pwabuilder.com/#/builder/android?id=publish";
-        </script>
-    </body>
-</html>
-
 [{
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "app.netlify.brilliant_brigadeiros_9f8a1a.twa",
-        "sha256_cert_fingerprints": ["C5:E3:E7:7F:87:FA:54:FB:49:2C:21:C5:67:4E:73:43:EA:F5:AA:C5:8B:B2:AA:46:DD:7C:93:C5:28:D4:7A:7D"]
+        "package_name": "io.github.bonkers_russo.twa",
+        "sha256_cert_fingerprints": ["F8:E0:DC:6B:E8:5C:A2:FE:EE:36:07:8D:3E:6E:06:F9:DA:BF:F0:56:63:0B:FC:8A:C8:AD:BE:43:C6:9F:56:3C"]
       }
     }]
-
-Keep this file and signing.keystore in a safe place. You'll need these files if you want to upload future versions of your PWA to the Google Play Store.
-
-Key store file: signing.keystore
-Key store password: gd4IPCSp2kgV
-Key alias: my-key-alias
-Key password: gd4IPCSp2kgV
-Signer's full name: Metas Admin
-Signer's organization: Agenda de Metas
-Signer's organizational unit: Engineering
-Signer's country code: US
